@@ -71,6 +71,11 @@ public partial class App : Application
             {
                 DataContext = mainVm
             };
+
+            if (desktop.Args is { Length: > 0 })
+            {
+                _ = mainVm.HandleStartupArgsAsync(desktop.Args);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -103,6 +108,7 @@ public partial class App : Application
 
         services.AddSingleton<MasterPasswordVault>();
         services.AddSingleton<IDatabaseClientFactory, DatabaseClientFactory>();
+        services.AddSingleton<IConnectionProfileService, ConnectionProfileService>();
         services.AddSingleton<IExportImportService, ExportImportService>();
         services.AddSingleton<IBackupRestoreService, BackupRestoreService>();
         services.AddSingleton<IClipboardService, HornetStudio.Desktop.Services.AvaloniaClipboardService>();

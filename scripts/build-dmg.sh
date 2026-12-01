@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 ARCH="${2:-osx-arm64}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -28,15 +28,31 @@ dotnet publish "$ROOT_DIR/src/HornetStudio.Desktop/HornetStudio.Desktop.csproj" 
     -p:Version="$VERSION" \
     -o "$DIST_DIR"
 
+# 1b. Publish self-contained CLI (hornet) for macOS
+CLI_DIST_DIR="$ROOT_DIR/dist/cli-$ARCH"
+rm -rf "$CLI_DIST_DIR"
+echo "Publishing self-contained .NET 11 CLI (hornet, $ARCH)..."
+dotnet publish "$ROOT_DIR/src/HornetStudio.Cli/HornetStudio.Cli.csproj" \
+    -c Release \
+    -r "$ARCH" \
+    --self-contained true \
+    -p:PublishSingleFile=true \
+    -p:IncludeNativeLibrariesForSelfExtract=true \
+    -p:Version="$VERSION" \
+    -o "$CLI_DIST_DIR"
+
 # 2. Assemble HornetStudio.app structure
 echo "Assembling macOS .app bundle..."
 mkdir -p "$APP_DIR/Contents/MacOS"
 mkdir -p "$APP_DIR/Contents/Resources"
 
 cp -R "$DIST_DIR"/* "$APP_DIR/Contents/MacOS/"
+cp "$CLI_DIST_DIR/hornet" "$APP_DIR/Contents/MacOS/hornet"
+rm -rf "$CLI_DIST_DIR"
 chmod +x "$APP_DIR/Contents/MacOS/HornetStudio.Desktop"
+chmod +x "$APP_DIR/Contents/MacOS/hornet"
 
-sed "s/1.0.0/$VERSION/g" "$ROOT_DIR/installer/macos/Info.plist" > "$APP_DIR/Contents/Info.plist"
+sed "s/1.1.0/$VERSION/g" "$ROOT_DIR/installer/macos/Info.plist" > "$APP_DIR/Contents/Info.plist"
 
 PNG_ICON="$ROOT_DIR/src/HornetStudio.Desktop/Assets/hornet.png"
 if command -v iconutil &>/dev/null && command -v sips &>/dev/null && [ -f "$PNG_ICON" ]; then

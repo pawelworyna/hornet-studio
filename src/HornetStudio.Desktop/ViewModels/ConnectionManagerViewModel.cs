@@ -14,6 +14,7 @@ using HornetStudio.Core.Storage.Security;
 using Microsoft.EntityFrameworkCore;
 
 using HornetStudio.Core.Common;
+using HornetStudio.Core.Services;
 
 namespace HornetStudio.Desktop.ViewModels;
 
@@ -229,48 +230,8 @@ public sealed partial class ConnectionManagerViewModel : ViewModelBase
 
         try
         {
-            var config = new ConnectionConfig
-            {
-                Id = target.Entity.Id,
-                Name = target.Entity.Name,
-                ConnectionType = target.Entity.ConnectionType,
-                Host = target.Entity.Host,
-                Port = target.Entity.Port,
-                DefaultDatabase = target.Entity.DefaultDatabase,
-                Username = target.Entity.Username,
-                DatabasePath = target.Entity.DatabasePath,
-                LabelColor = target.Entity.LabelColor ?? "#10B981"
-            };
-
-            if (!string.IsNullOrEmpty(target.Entity.EncryptedPassword))
-            {
-                try
-                {
-                    config.Password = _vault.Decrypt(target.Entity.EncryptedPassword);
-                }
-                catch
-                {
-                    // Fallback to empty
-                }
-            }
-
-            if (!string.IsNullOrEmpty(target.Entity.SslConfigJson))
-            {
-                try
-                {
-                    config.Ssl = JsonSerializer.Deserialize<SslConfig>(target.Entity.SslConfigJson) ?? new();
-                }
-                catch { }
-            }
-
-            if (!string.IsNullOrEmpty(target.Entity.SshConfigJson))
-            {
-                try
-                {
-                    config.Ssh = JsonSerializer.Deserialize<SshTunnelConfig>(target.Entity.SshConfigJson) ?? new();
-                }
-                catch { }
-            }
+            var profileService = new ConnectionProfileService(_dbContext, _clientFactory);
+            var config = profileService.ToConnectionConfig(target.Entity, _vault);
 
             var client = _clientFactory.CreateClient(config);
             await client.ConnectAsync();

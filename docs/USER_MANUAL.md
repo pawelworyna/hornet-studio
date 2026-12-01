@@ -46,8 +46,9 @@ Welcome to the **HornetStudio** User Manual! This guide covers everything from i
    - [Exporting Data (CSV, JSON, SQL, Excel .xlsx)](#exporting-data)
    - [Data Import Wizard](#data-import-wizard)
    - [Database Backup & Restore Wizard](#database-backup--restore-wizard)
-10. [Keyboard Shortcuts Cheatsheet](#10-keyboard-shortcuts-cheatsheet)
-11. [Troubleshooting & FAQ](#11-troubleshooting--faq)
+10. [CLI (`hornet`) & AI Agent Automation](#10-cli-hornet--ai-agent-automation)
+11. [Keyboard Shortcuts Cheatsheet](#11-keyboard-shortcuts-cheatsheet)
+12. [Troubleshooting & FAQ](#12-troubleshooting--faq)
 
 ---
 
@@ -70,7 +71,7 @@ Welcome to the **HornetStudio** User Manual! This guide covers everything from i
 
 ```powershell
 # Build Windows installers from source:
-.\scripts\build-installer.ps1 -Version 1.0.0 -Architecture all
+.\scripts\build-installer.ps1 -Version 1.1.0 -Architecture all
 ```
 
 ### macOS Apple Silicon (`osx-arm64`)
@@ -80,21 +81,21 @@ Welcome to the **HornetStudio** User Manual! This guide covers everything from i
 ```bash
 # Build macOS .dmg from source:
 chmod +x scripts/build-dmg.sh
-./scripts/build-dmg.sh 1.0.0 osx-arm64
+./scripts/build-dmg.sh 1.1.0 osx-arm64
 ```
 
 ### Linux (`amd64` & `arm64`)
 - **Debian / Ubuntu (`.deb`)**:
   ```bash
-  sudo dpkg -i hornetstudio_1.0.0_amd64.deb
+  sudo dpkg -i hornetstudio_1.1.0_amd64.deb
   ```
 - **Portable Tarball (`.tar.gz`)**: Extract and run `./HornetStudio.Desktop`.
 
 ```bash
 # Build Linux packages from source:
 chmod +x scripts/build-deb.sh
-./scripts/build-deb.sh 1.0.0 linux-x64
-./scripts/build-deb.sh 1.0.0 linux-arm64
+./scripts/build-deb.sh 1.1.0 linux-x64
+./scripts/build-deb.sh 1.1.0 linux-arm64
 ```
 
 ---
@@ -306,7 +307,44 @@ Need to design a new table without remembering exact DDL syntax?
 
 ---
 
-## 10. Keyboard Shortcuts Cheatsheet
+## 10. CLI (`hornet`) & AI Agent Automation
+
+HornetStudio includes **`hornet`**, a full-featured, automation-first command-line interface sharing all 22 database engines, SSH tunnels, and saved profiles from `%APPDATA%\HornetStudio\hornet_studio.db`.
+
+### Installation & `PATH` Setup
+- **Windows**: Checking *"Add Hornet CLI (`hornet`) to PATH"* during Inno Setup installation makes `hornet` available globally in PowerShell/CMD.
+- **Linux (`.deb`)**: Installs `/usr/bin/hornet` automatically.
+- **macOS (`.dmg`)**: Bundled inside `/Applications/HornetStudio.app/Contents/MacOS/hornet`. Optionally link it into your PATH:
+  ```bash
+  sudo ln -sf /Applications/HornetStudio.app/Contents/MacOS/hornet /usr/local/bin/hornet
+  ```
+
+### Command Reference
+- `hornet connections [list|info|test|add|remove]` (alias `conn`): Manage saved connection profiles without exposing stored secrets.
+- `hornet query` (alias `q`): Execute SQL/MQL/Redis commands via `--sql`, `--file`, or piped `stdin`.
+- `hornet schema [databases|schemas|tables|views|columns|indexes|keys|ddl|describe]` (alias `sc`): Inspect schema objects; `schema describe <table>` returns columns, keys, indexes, triggers, and DDL in a single call.
+- `hornet export`: Export `--table` or `--sql`/`--file` to `csv`, `json`, `jsonl`, `sql`, or `xlsx` (`--output -` writes text formats to `stdout`).
+- `hornet import`: Import CSV or JSON files into a target `--table` (blocked in `--read-only` mode).
+- `hornet backup` / `hornet restore`: Export SQL dumps or binary SQLite backups (`--binary`) and restore safely (`--yes` required when non-interactive).
+- `hornet open [<connection-or-file>]`: Launch the HornetStudio Desktop GUI directly into a saved connection or local database file.
+- `hornet version`: Print version, runtime details, and all supported database engines.
+
+### AI-Agent Safety & Output Standards
+- **Machine-readable output (`--json` / `--format json|jsonl|csv|markdown|table`)**: Always keeps `stdout` free of progress text and logs (`stderr` only).
+- **Read-only guardrails (`--read-only`)**: Blocks DML/DDL (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `TRUNCATE`, writable CTEs, multi-statement writes) and mutating MongoDB/Redis commands before reaching the database.
+- **Bounded output (`--max-rows <N>`, default `1000`)** and **timeouts (`--timeout <seconds>`, default `120`)** protect AI agent context windows and prevent hangs.
+- **Non-interactive safety (`--non-interactive`)**: Never waits on terminal prompts; pass `HORNET_MASTER_PASSWORD` or `--master-password` when using a locked vault.
+- **Exit codes**:
+  - `0` — Success
+  - `1` — Runtime / SQL / I/O error
+  - `2` — CLI usage / parse error
+  - `3` — Connection / authentication / locked vault error
+  - `4` — Resource not found (profile, table, file)
+  - `5` — Safety / permission violation (read-only write attempt or missing `--yes`)
+
+---
+
+## 11. Keyboard Shortcuts Cheatsheet
 
 | Shortcut | Action | Scope |
 | :--- | :--- | :--- |
@@ -322,7 +360,7 @@ Need to design a new table without remembering exact DDL syntax?
 
 ---
 
-## 11. Troubleshooting & FAQ
+## 12. Troubleshooting & FAQ
 
 ### Q: Why does Microsoft Access show a driver error on Windows?
 **A**: Microsoft Access requires the Microsoft Access Database Engine (ACE/ODBC driver). Install the free Microsoft Access Database Engine Redistributable from Microsoft if it is not present on your system.

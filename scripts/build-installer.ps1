@@ -2,12 +2,12 @@
 .SYNOPSIS
     Builds the HornetStudio application, compiles the Inno Setup installer, and packages a portable ZIP for Windows x64 and ARM64.
 .PARAMETER Version
-    The SemVer version string (e.g. 1.0.0).
+    The SemVer version string (e.g. 1.1.0).
 .PARAMETER Architecture
     Target architecture: 'x64', 'arm64', or 'all'. Defaults to 'all'.
 #>
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.1.0",
     [ValidateSet("x64", "arm64", "all")]
     [string]$Architecture = "all"
 )
@@ -79,6 +79,29 @@ foreach ($arch in $architectures) {
         Write-Error "dotnet publish failed for win-$arch."
         exit 1
     }
+
+    # 1b. Publish self-contained CLI (hornet.exe) and bundle alongside Desktop
+    $cliDistDir = Join-Path $rootDir "dist\cli-win-$arch"
+    if (Test-Path $cliDistDir) {
+        Remove-Item $cliDistDir -Recurse -Force
+    }
+    Write-Host "Publishing self-contained .NET 11 CLI (hornet.exe, win-$arch)..." -ForegroundColor Yellow
+    dotnet publish "$rootDir\src\HornetStudio.Cli\HornetStudio.Cli.csproj" `
+        -c Release `
+        -r "win-$arch" `
+        --self-contained true `
+        -p:PublishSingleFile=true `
+        -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:Version=$Version `
+        -o $cliDistDir
+
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "dotnet publish failed for HornetStudio.Cli (win-$arch)."
+        exit 1
+    }
+
+    Copy-Item (Join-Path $cliDistDir "hornet.exe") -Destination (Join-Path $distDir "hornet.exe") -Force
+    Remove-Item $cliDistDir -Recurse -Force
 
     # 2. Compile Inno Setup Script
     if ($isccPath) {

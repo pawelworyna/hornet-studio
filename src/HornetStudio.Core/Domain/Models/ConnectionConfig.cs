@@ -83,6 +83,7 @@ public class ConnectionConfig
             ConnectionType.AwsAmplify => 5432,
             ConnectionType.Db2 => 50000,
             ConnectionType.SapHana => 30015,
+            ConnectionType.Firebird => 3050,
             ConnectionType.MsAccess => 0,
             _ => 0
         };

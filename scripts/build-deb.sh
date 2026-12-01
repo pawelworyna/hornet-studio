@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-1.1.0}"
 ARCH="${2:-linux-x64}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,6 +32,19 @@ dotnet publish "$ROOT_DIR/src/HornetStudio.Desktop/HornetStudio.Desktop.csproj" 
     -p:Version="$VERSION" \
     -o "$DIST_DIR"
 
+# 1b. Publish self-contained CLI (hornet) for Linux
+CLI_DIST_DIR="$ROOT_DIR/dist/cli-$ARCH"
+rm -rf "$CLI_DIST_DIR"
+echo "Publishing self-contained .NET 11 CLI (hornet, $ARCH)..."
+dotnet publish "$ROOT_DIR/src/HornetStudio.Cli/HornetStudio.Cli.csproj" \
+    -c Release \
+    -r "$ARCH" \
+    --self-contained true \
+    -p:PublishSingleFile=true \
+    -p:IncludeNativeLibrariesForSelfExtract=true \
+    -p:Version="$VERSION" \
+    -o "$CLI_DIST_DIR"
+
 # 2. Assemble Debian package directory structure
 PKG_NAME="hornetstudio_${VERSION}_${DEB_ARCH}"
 PKG_DIR="$ROOT_DIR/dist/$PKG_NAME"
@@ -45,11 +58,15 @@ mkdir -p "$PKG_DIR/usr/share/icons/hicolor/512x512/apps"
 mkdir -p "$PKG_DIR/usr/share/pixmaps"
 
 # Copy published application files
+cp "$CLI_DIST_DIR/hornet" "$DIST_DIR/hornet"
+rm -rf "$CLI_DIST_DIR"
 cp -R "$DIST_DIR"/* "$PKG_DIR/usr/lib/hornetstudio/"
 chmod +x "$PKG_DIR/usr/lib/hornetstudio/HornetStudio.Desktop"
+chmod +x "$PKG_DIR/usr/lib/hornetstudio/hornet"
 
-# Create symlink launcher in /usr/bin
+# Create symlink launchers in /usr/bin
 ln -s "/usr/lib/hornetstudio/HornetStudio.Desktop" "$PKG_DIR/usr/bin/hornetstudio"
+ln -s "/usr/lib/hornetstudio/hornet" "$PKG_DIR/usr/bin/hornet"
 
 # Copy Desktop entry and Icon
 cp "$ROOT_DIR/installer/linux/hornetstudio.desktop" "$PKG_DIR/usr/share/applications/"

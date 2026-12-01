@@ -167,7 +167,12 @@ public class BackupRestoreService : IBackupRestoreService
                 try
                 {
                     var indexes = await client.ListTableIndexesAsync(table.Name, table.Schema, ct);
-                    var nonPkIndexes = indexes.Where(i => !i.IsPrimaryKey && !string.IsNullOrEmpty(i.Name) && i.Columns.Count > 0).ToList();
+                    var nonPkIndexes = indexes
+                        .Where(i => !i.IsPrimaryKey
+                            && !string.IsNullOrEmpty(i.Name)
+                            && !i.Name.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase)
+                            && i.Columns.Count > 0)
+                        .ToList();
 
                     if (nonPkIndexes.Count > 0)
                     {

@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\HornetStudio.Core\HornetStudio.Core.csproj" />
     <ProjectReference Include="..\..\src\HornetStudio.Desktop\HornetStudio.Desktop.csproj" />
+    <ProjectReference Include="..\..\src\HornetStudio.Cli\HornetStudio.Cli.csproj" />
   </ItemGroup>
 
   <ItemGroup>

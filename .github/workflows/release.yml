@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'SemVer version string (e.g. 1.15.0)'
+        description: 'SemVer version string (e.g. 1.1.0)'
         required: true
-        default: '1.15.0'
+        default: '1.1.0'
 
 permissions:
   contents: write
@@ -44,7 +44,7 @@ jobs:
           if ($ref -like "v*") {
             $ver = $ref.Substring(1)
           } else {
-            $ver = "1.15.0"
+            $ver = "1.1.0"
           }
         }
         Write-Host "Version: $ver"
@@ -93,7 +93,7 @@ jobs:
           if [[ "$ref" == v* ]]; then
             ver="${ref#v}"
           else
-            ver="1.15.0"
+            ver="1.1.0"
           fi
         fi
         echo "Version: $ver"
@@ -139,7 +139,7 @@ jobs:
           if [[ "$ref" == v* ]]; then
             ver="${ref#v}"
           else
-            ver="1.15.0"
+            ver="1.1.0"
           fi
         fi
         echo "Version: $ver"
@@ -183,7 +183,7 @@ jobs:
         tag="${{ github.ref_name }}"
         if [ -z "$tag" ] || [[ "$tag" != v* ]]; then
           ver="${{ github.event.inputs.version }}"
-          tag="v${ver:-1.15.0}"
+          tag="v${ver:-1.1.0}"
         fi
         echo "TAG=$tag" >> $GITHUB_OUTPUT
 
